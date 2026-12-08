@@ -1,0 +1,12 @@
+# TRAINING fire (never a test fire). Everglades NP sawgrass Rx burn, 52,542 ac
+# perimeter: NIFC WFIGS OBJECTID 21260; bbox = perimeter + 6 km
+fire_id: tarpon_2023
+bbox: [-81.0245, 25.2161, -80.7111, 25.5188]
+pre_dates: "2023-01-01/2023-02-08"
+post_dates: "2023-02-11/2023-03-15"
+max_cloud: 40
+use_sar: false          # optical-only training keeps every fire on the same features
+use_worldcover: false
+reference_perimeter: C:/Users/yrghimire/Chapter/conferences/asprs/asrps_geochallenge/01_data/reference/training/tarpon_2023_perimeter.geojson
+impact_layers: {}
+extra_references: {}

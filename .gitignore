@@ -1,0 +1,24 @@
+# secrets - never commit
+*.key
+*.env
+.env*
+license.dat
+*api_key*
+*secret*
+
+# python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# big / generated files (rasters, models, outputs)
+*.tif
+*.tiff
+*.joblib
+*.pt
+*.ckpt
+*.bin
+*.exe
+models/prithvi/
+data/
+lightning_logs/

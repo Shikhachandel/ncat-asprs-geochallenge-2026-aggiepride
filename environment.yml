@@ -1,0 +1,22 @@
+# conda env create -f environment.yml   ->   conda activate burnmap
+name: burnmap
+channels: [conda-forge]
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - pandas
+  - scikit-learn
+  - lightgbm
+  - joblib
+  - rasterio
+  - geopandas
+  - pyogrio
+  - shapely>=2
+  - matplotlib
+  - pyyaml
+  - xarray
+  - odc-stac
+  - pystac-client
+  - planetary-computer
+  # Prithvi branch only (GPU machine):  pip install terratorch peft

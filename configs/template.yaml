@@ -1,0 +1,17 @@
+# Copy this file for every new fire. Only the first four keys are required.
+fire_id: my_fire_2025
+bbox: [-120.0, 38.0, -119.5, 38.4]
+pre_dates: "2025-06-01/2025-06-30"
+post_dates: "2025-09-01/2025-10-15"
+
+use_sar: true                     # radar gap-fill under cloud/smoke (recommended)
+reference_perimeter: null         # path to official perimeter -> enables labels + accuracy
+impact_layers: {}
+
+# Everything below is optional (defaults shown in burnmap/config.py)
+# max_cloud: 40
+# max_dates: 4
+# prob_threshold: 0.5
+# threshold: {method: otsu, fixed_value: 0.27, otsu_min: 0.10, otsu_max: 0.30}
+# postprocess: {close_radius_px: 1, min_patch_ha: 50, keep: main, link_m: 1000, fill_holes: all, simplify_m: 20}
+# labels: {edge_buffer_m: 200, outside_ring_m: 5000, inside_min_dnbr: 0.10}

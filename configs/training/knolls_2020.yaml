@@ -1,0 +1,12 @@
+# TRAINING fire (never a test fire). Saratoga Springs, cheatgrass + sage, 12,584 ac
+# perimeter: NIFC WFIGS OBJECTID 8627; bbox = perimeter + 6 km
+fire_id: knolls_2020
+bbox: [-111.9997, 40.1255, -111.7814, 40.3553]
+pre_dates: "2020-05-15/2020-06-27"
+post_dates: "2020-07-06/2020-08-15"
+max_cloud: 40
+use_sar: false          # optical-only training keeps every fire on the same features
+use_worldcover: false
+reference_perimeter: C:/Users/yrghimire/Chapter/conferences/asprs/asrps_geochallenge/01_data/reference/training/knolls_2020_perimeter.geojson
+impact_layers: {}
+extra_references: {}

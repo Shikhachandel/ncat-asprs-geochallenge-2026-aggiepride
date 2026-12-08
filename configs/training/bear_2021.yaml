@@ -1,0 +1,12 @@
+# TRAINING fire (never a test fire). Carbon/Duchesne Co, PJ + sage, 12,174 ac
+# perimeter: NIFC WFIGS OBJECTID 14458; bbox = perimeter + 6 km
+fire_id: bear_2021
+bbox: [-111.0388, 39.641, -110.7951, 39.8531]
+pre_dates: "2021-05-01/2021-06-07"
+post_dates: "2021-07-02/2021-08-10"
+max_cloud: 40
+use_sar: false          # optical-only training keeps every fire on the same features
+use_worldcover: false
+reference_perimeter: C:/Users/yrghimire/Chapter/conferences/asprs/asrps_geochallenge/01_data/reference/training/bear_2021_perimeter.geojson
+impact_layers: {}
+extra_references: {}

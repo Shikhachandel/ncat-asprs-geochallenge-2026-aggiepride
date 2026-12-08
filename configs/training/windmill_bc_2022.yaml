@@ -1,0 +1,12 @@
+# TRAINING fire (never a test fire). Big Cypress prairie Rx burn, 34,571 ac
+# perimeter: NIFC WFIGS OBJECTID 15031; bbox = perimeter + 6 km
+fire_id: windmill_bc_2022
+bbox: [-81.3176, 25.8173, -81.0607, 26.0631]
+pre_dates: "2021-11-20/2022-01-03"
+post_dates: "2022-02-24/2022-03-25"
+max_cloud: 40
+use_sar: false          # optical-only training keeps every fire on the same features
+use_worldcover: false
+reference_perimeter: C:/Users/yrghimire/Chapter/conferences/asprs/asrps_geochallenge/01_data/reference/training/windmill_bc_2022_perimeter.geojson
+impact_layers: {}
+extra_references: {}

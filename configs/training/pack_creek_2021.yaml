@@ -1,0 +1,12 @@
+# TRAINING fire (never a test fire). La Sal Mtns, PJ + oak + conifer, 8,951 ac
+# perimeter: NIFC WFIGS OBJECTID 14515; bbox = perimeter + 6 km
+fire_id: pack_creek_2021
+bbox: [-109.4544, 38.3675, -109.1551, 38.5602]
+pre_dates: "2021-05-01/2021-06-08"
+post_dates: "2021-07-05/2021-08-15"
+max_cloud: 40
+use_sar: false          # optical-only training keeps every fire on the same features
+use_worldcover: false
+reference_perimeter: C:/Users/yrghimire/Chapter/conferences/asprs/asrps_geochallenge/01_data/reference/training/pack_creek_2021_perimeter.geojson
+impact_layers: {}
+extra_references: {}

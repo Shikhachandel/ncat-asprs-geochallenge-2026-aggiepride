@@ -1,0 +1,10 @@
+fire_id: synth_a
+bbox: [-123.0, 39.0, -122.9, 39.1]   # unused offline
+pre_dates: "2024-06-01/2024-06-30"
+post_dates: "2024-09-01/2024-09-30"
+use_sar: true
+use_worldcover: true
+reference_perimeter: data/synth_a_ref.gpkg
+impact_layers:
+  roads: data/synth_a_roads.gpkg
+postprocess: {min_patch_ha: 2, max_hole_ha: 5}

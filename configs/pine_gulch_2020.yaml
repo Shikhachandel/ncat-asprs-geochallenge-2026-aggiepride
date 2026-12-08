@@ -1,0 +1,16 @@
+# CHALLENGE TEST FIRE 1 - Pine Gulch Fire, Mesa & Garfield Co., Colorado
+# Lightning, started 31 Jul 2020 ~18 mi N of Grand Junction (39.336 N, 108.526 W),
+# 100% contained 23 Sep 2020, 139,007 acres. Grass, sage, pinyon-juniper, fir.
+# bbox checked against the NIFC perimeter on 5 Dec 2026 (fire fits with ~10 km margin).
+fire_id: pine_gulch_2020
+bbox: [-108.90, 39.18, -108.20, 39.72]
+pre_dates: "2020-06-15/2020-07-30"     # pre-2022 scenes: old processing baseline, handled
+post_dates: "2020-09-25/2020-10-25"    # after containment, before snow on the Book Cliffs
+max_cloud: 30
+use_sar: true
+use_worldcover: true
+# Official perimeter downloaded from NIFC WFIGS (OBJECTID 14396). Bounds -108.78..-108.30, 39.29..39.53
+reference_perimeter: 01_data/reference/pine_gulch_2020_perimeter.geojson   # NIFC WFIGS, 138,846 ac
+reported_acres: 139007         # InciWeb final size
+extra_references: {}
+impact_layers: {}

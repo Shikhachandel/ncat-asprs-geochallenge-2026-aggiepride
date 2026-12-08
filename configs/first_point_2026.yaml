@@ -1,0 +1,23 @@
+# CHALLENGE TEST FIRE 2 - First Point Fire, Lake Okeechobee, Florida
+# Started 12 Feb 2026 on EXPOSED LAKEBED near Buckhead Ridge (NW shore, Glades/Okeechobee Co.),
+# contained in ~2 days, about 8,612 acres. Vegetation was largely freeze-killed in January.
+# Why this fire is hard:
+#  * wetland burn signal fades in 1-3 months (Fire 2021, 4:52) -> short post window
+#  * open lake water next to burned lakebed -> water is masked only where it is water on
+#    BOTH dates (MNDWI; NDWI fails on this turbid lake), so the dry, burned lakebed is kept
+#  * dead vegetation before the fire = small dNBR -> BAIS2, MIRBI, NBR2 and radar help
+# bbox is a guess around Buckhead Ridge (no official perimeter) - check the first maps.
+fire_id: first_point_2026
+bbox: [-81.02, 26.98, -80.76, 27.20]
+pre_dates: "2026-01-20/2026-02-11"
+post_dates: "2026-02-15/2026-03-15"
+max_cloud: 40
+use_sar: true
+use_worldcover: true
+# NO official perimeter exists on NIFC (checked 5 Dec 2026): only the incident record
+# 2026-FLFLS-1600129, 8,612 ac, discovered 12 Feb 2026, "1 mile SE of Buckhead Ridge".
+# Map label-free (dNBR + Otsu); validate by comparing area with 8,612 ac and by visual check.
+reference_perimeter: null
+reported_acres: 8612          # FL Forest Service incident record
+extra_references: {}
+impact_layers: {}

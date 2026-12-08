@@ -1,0 +1,12 @@
+# TRAINING fire (never a test fire). Kane Co, ponderosa + PJ, 11,766 ac
+# perimeter: NIFC WFIGS OBJECTID 35691; bbox = perimeter + 6 km
+fire_id: deer_springs_2024
+bbox: [-112.3783, 37.1126, -112.1573, 37.3528]
+pre_dates: "2024-05-25/2024-07-06"
+post_dates: "2024-08-02/2024-09-15"
+max_cloud: 40
+use_sar: false          # optical-only training keeps every fire on the same features
+use_worldcover: false
+reference_perimeter: C:/Users/yrghimire/Chapter/conferences/asprs/asrps_geochallenge/01_data/reference/training/deer_springs_2024_perimeter.geojson
+impact_layers: {}
+extra_references: {}

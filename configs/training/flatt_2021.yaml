@@ -1,0 +1,12 @@
+# TRAINING fire (never a test fire). Iron Co, sage + grass, 14,366 ac
+# perimeter: NIFC WFIGS OBJECTID 14305; bbox = perimeter + 6 km
+fire_id: flatt_2021
+bbox: [-113.8723, 37.5159, -113.6431, 37.7134]
+pre_dates: "2021-05-10/2021-06-17"
+post_dates: "2021-07-01/2021-08-10"
+max_cloud: 40
+use_sar: false          # optical-only training keeps every fire on the same features
+use_worldcover: false
+reference_perimeter: C:/Users/yrghimire/Chapter/conferences/asprs/asrps_geochallenge/01_data/reference/training/flatt_2021_perimeter.geojson
+impact_layers: {}
+extra_references: {}
