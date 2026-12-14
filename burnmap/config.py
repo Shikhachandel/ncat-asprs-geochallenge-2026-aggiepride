@@ -43,6 +43,9 @@ DEFAULTS = {
     "prob_threshold": "otsu",      # ML cut-off: "otsu" (per fire, label-free) or a number e.g. 0.5
     "postprocess": {
         "close_radius_px": 1,      # morphological closing (joins tiny gaps)
+        "grow": True,              # dNBR seed-and-grow (tested on 8 fires: mean IoU 0.606 -> 0.637)
+        "grow_delta": 0.10,        #   lower cut = threshold - grow_delta ...
+        "grow_min": 0.10,          #   ... but never below grow_min
         "min_patch_ha": 50,        # drop burned patches smaller than this (shadows, fields)
         "keep": "main",            # "main" = keep the largest burn + patches within link_m of it
         "link_m": 1000,            #   (a wildfire is one connected event; far patches are noise)

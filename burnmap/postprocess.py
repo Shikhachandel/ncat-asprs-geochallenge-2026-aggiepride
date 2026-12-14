@@ -27,6 +27,23 @@ def _disk(r):
     return (x * x + y * y) <= r * r
 
 
+def grow(seed, score, low, valid):
+    """Hysteresis ("seed and grow"): keep every pixel with score >= low that is connected to a
+    seed pixel (score >= threshold). Low-severity edges join the burn; isolated low values
+    elsewhere stay out. Same idea as Canny edge hysteresis."""
+    cand = (np.nan_to_num(score, nan=-9) >= low) & valid
+    lab, n = ndimage.label(cand, structure=np.ones((3, 3)))
+    if not n:
+        return seed
+    ids = np.unique(lab[seed & cand]); ids = ids[ids > 0]
+    return np.isin(lab, ids) | seed
+
+
+def grow_low(threshold, pcfg):
+    """Lower threshold for growing: threshold - grow_delta, never below grow_min."""
+    return max(float(pcfg.get("grow_min", 0.10)), threshold - float(pcfg.get("grow_delta", 0.15)))
+
+
 def clean(mask, valid, px_ha, pcfg, px_m=None):
     """Returns (perimeter mask, burned mask). Burned = clean pixels (islands stay unburned);
     perimeter = burned with holes filled (outer boundary, like NIFC / MTBS perimeters)."""
@@ -105,6 +122,12 @@ def run(cfg, paths, method, threshold, log=print, out_dir=None):
     score, transform, crs = load_score(paths, method)
     valid = np.isfinite(score)
     raw = np.nan_to_num(score, nan=-9) >= threshold
+    pc = cfg["postprocess"]
+    if method == "dnbr" and pc.get("grow"):
+        low = grow_low(threshold, pc)
+        if low < threshold:
+            raw = grow(raw, score, low, valid)
+            log(f"  seed-and-grow: dNBR >= {threshold:.3f} seeds, grown to connected >= {low:.3f}")
     px_ha = pixel_area_ha(transform)
     m, burned_only = clean(raw, valid, px_ha, cfg["postprocess"], abs(transform.a))
     gdf = polygonize(m, transform, crs, cfg["postprocess"]["simplify_m"])

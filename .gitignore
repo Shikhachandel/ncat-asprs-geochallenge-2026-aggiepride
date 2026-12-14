@@ -22,3 +22,5 @@ __pycache__/
 models/prithvi/
 data/
 lightning_logs/
+models/hls_burn_scars/
+*.tar.gz

@@ -1,0 +1,10 @@
+fire_id,role,pre_dates,post_dates,s2_pre,s2_post,s1_radar,worldcover,official_perimeter,official_acres,mapped_acres_dnbr,raw_size_mb,scenes
+first_point_2026,test,2026-01-20/2026-02-11,2026-02-15/2026-03-15,True,True,False,True,False,,10252.0,67,"{""pre_items"": 16, ""post_items"": 14}"
+pine_gulch_2020,test,2020-06-15/2020-07-30,2020-09-25/2020-10-25,True,True,True,True,True,138812.0,114227.0,628,"{""pre_items"": 24, ""post_items"": 22}"
+bear_2021,training,2021-05-01/2021-06-07,2021-07-02/2021-08-10,True,True,False,False,True,12165.0,,64,"{""pre_items"": 16, ""post_items"": 16}"
+deer_springs_2024,training,2024-05-25/2024-07-06,2024-08-02/2024-09-15,True,True,False,False,True,11765.0,,72,"{""pre_items"": 4, ""post_items"": 4}"
+flatt_2021,training,2021-05-10/2021-06-17,2021-07-01/2021-08-10,True,True,False,False,True,14366.0,,83,"{""pre_items"": 8, ""post_items"": 8}"
+knolls_2020,training,2020-05-15/2020-06-27,2020-07-06/2020-08-15,True,True,False,False,True,12584.0,,58,"{""pre_items"": 4, ""post_items"": 4}"
+pack_creek_2021,training,2021-05-01/2021-06-08,2021-07-05/2021-08-15,True,True,False,False,True,9098.0,,74,"{""pre_items"": 4, ""post_items"": 4}"
+tarpon_2023,training,2023-01-01/2023-02-08,2023-02-11/2023-03-15,True,True,False,False,True,52500.0,,119,"{""pre_items"": 22, ""post_items"": 29}"
+windmill_bc_2022,training,2021-11-20/2022-01-03,2022-02-24/2022-03-25,True,True,False,False,True,36678.0,,85,"{""pre_items"": 4, ""post_items"": 5}"

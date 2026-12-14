@@ -1,0 +1,36 @@
+{
+  "name": "BurnPerimeter",
+  "base_class": "ENVITaskFromProcedure",
+  "routine": "burn_perimeter_task",
+  "display_name": "Burn Perimeter (dNBR / LightGBM / Prithvi)",
+  "description": "Maps a wildfire burn perimeter from pre/post-fire Sentinel-2 composites (team AggiePride, 2026 ASPRS GeoChallenge). dNBR runs in ENVI/IDL; LightGBM and Prithvi are called from the project's Python environments. Every method uses the same water mask and cleaning (50 ha, main fire within 1 km, holes filled). Outputs go to 03_envi_workflows/outputs/<fire>/<method>.",
+  "schema": "envitask_3.3",
+  "parameters": [
+    {
+      "name": "FIRE",
+      "display_name": "Fire ID",
+      "type": "string",
+      "direction": "input",
+      "required": true,
+      "description": "Fire folder name, e.g. pine_gulch_2020 or first_point_2026"
+    },
+    {
+      "name": "METHOD",
+      "display_name": "Method",
+      "type": "string",
+      "direction": "input",
+      "required": false,
+      "default": "dnbr",
+      "choice_list": ["dnbr", "lgbm", "prithvi", "all"],
+      "description": "dnbr (no training), lgbm (LightGBM), prithvi (Prithvi-EO-2.0, GPU) or all"
+    },
+    {
+      "name": "SUMMARY",
+      "display_name": "Summary",
+      "type": "string",
+      "direction": "output",
+      "required": false,
+      "description": "Threshold, perimeter acres and IoU for each method"
+    }
+  ]
+}
