@@ -1,67 +1,75 @@
-# ENVI / IDL pipeline: burn perimeter
+# ENVI / IDL: burn perimeter
 
-The same workflow as the Python pipeline, run from **ENVI 6.3**. You can use it three ways:
-the IDL console, an ENVI task, or ENVI Agent in VS Code.
+Two ways to use it in **ENVI 6.3**:
 
-| Method | Where it runs | Threshold | Needs |
+- **A. From your own two images (easiest, for anyone):** pre-fire + post-fire image in, polygon + acres out. Pure ENVI/IDL: no Python, no internet, no training.
+- **B. Full team pipeline:** the same rules plus LightGBM, Prithvi and the consensus method, on the imagery our Python step downloads from Planetary Computer.
+
+## A. Burn Perimeter From Images (non-experts and organisers)
+
+**Install once:** copy `burn_from_images.pro`, `burn_pipeline_envi.pro` and `BurnPerimeterFromImages.task` into your ENVI custom-code folder (`%USERPROFILE%\.idl\envi\custom_code6_3`), then restart ENVI. The tool appears in the **Toolbox** as *Burn Perimeter From Images (AggiePride)*.
+
+**Run:**
+1. Open the pre-fire and post-fire images in ENVI. Use Sentinel-2 or Landsat 8/9 surface reflectance, with little cloud over the fire.
+2. Toolbox → *Burn Perimeter From Images* → choose the two images → **OK**.
+3. Result: a red burned/unburned layer, a shapefile polygon, and a summary with acres and quality warnings.
+
+**Bands** are found from the image wavelengths. Without wavelengths, the band count is used: 10 = our Sentinel-2 files, 12/13 = full Sentinel-2 L2A, 7 = Landsat. Raw Sentinel-2 digital numbers from 2022 onward need *Reflectance offset* = 1000.
+
+**IDL console:**
+```idl
+e = envi()
+pre  = e.OpenRaster('C:\data\pre.tif')
+post = e.OpenRaster('C:\data\post.tif')
+burn_from_images, PRE_RASTER=pre, POST_RASTER=post, ACRES=ac, SUMMARY=s
+print, s
+```
+
+**ENVI Modeler (one-click model):** Modeler → drag in *Input Parameters*, *Burn Perimeter From Images* and *Output Parameters*.
+- Connect Input → `PRE_RASTER` and `POST_RASTER`.
+- Connect `OUTPUT_VECTOR_URI`, `ACRES` and `SUMMARY` → Output.
+- Save as `BurnPerimeter.model`. Anyone can then run it from the Toolbox.
+
+**ENVI Agent (VS Code chat):**
+> Open C:\data\pre.tif and C:\data\post.tif in ENVI and run the BurnPerimeterFromImages task on them. Show me the summary.
+
+## B. Full pipeline (team data, all methods)
+
+| Method | Runs in | Threshold | Needs |
 |---|---|---|---|
-| `dnbr` | ENVI/IDL only | Otsu on offset-corrected dNBR (0.10–0.30) | Sentinel-2 composites (`01_data\raw\<fire>`) |
-| `lgbm` | IDL calls Python (`burnmap` env) | Otsu on probability (0.2–0.8) | trained model `02_code\burn_perimeter\models\lgbm_training_fires.joblib` |
-| `prithvi` | IDL calls Python (`prithvi312` env, GPU) | 0.5 | Prithvi weights (downloaded once) |
-| `all` | all three | as above | as above |
+| `dnbr` | ENVI/IDL only | Otsu on season-corrected dNBR (0.10–0.30) + seed-and-grow | Sentinel-2 composites in `01_data\raw\<fire>` |
+| `lgbm` | IDL calls Python (`burnmap` env) | Otsu on probability (0.2–0.8) | trained model in `models\` |
+| `prithvi` | IDL calls Python (`prithvi312` env, GPU) | 0.5 | Prithvi weights |
+| `consensus` | IDL (+ Prithvi map) | burned only where dNBR AND Prithvi ≥ 0.5 agree | Prithvi map |
+| `all` | all four | | |
 
-All methods share the same steps, written in IDL:
-permanent-water mask (MNDWI > 0.20 on both dates), patches under 50 ha removed, the largest
-burn and patches within 1 km kept, holes filled. The perimeter is scored against the official
-perimeter when one exists (IoU, F1, missed and false acres).
+**Shared cleaning** (identical in Python and IDL):
+1. Water mask (MNDWI > 0.20 on both dates).
+2. 1-pixel closing.
+3. Patches < 50 ha removed.
+4. Largest burn kept. Consensus also keeps patches within 1 km.
+5. Holes filled.
 
-## 1. IDL console (IDL Workbench `ENVI>` prompt, or IDL in VS Code)
-
-Type each line on its own:
 ```idl
 cd, 'C:\Users\yrghimire\Chapter\conferences\asprs\asrps_geochallenge\03_envi_workflows'
+.compile burn_pipeline_envi
 burn_pipeline_envi, 'pine_gulch_2020', METHOD='all'
-burn_pipeline_envi, 'first_point_2026', METHOD='all'
-```
-Other options: `METHOD='dnbr'` (default), `'lgbm'`, `'prithvi'`; `/RERUN` re-runs the Python
-model; `/HEADLESS` runs ENVI without its window.
-
-## 2. ENVI task (same tool that ENVI Agent can call)
-
-```idl
-cd, 'C:\Users\yrghimire\Chapter\conferences\asprs\asrps_geochallenge\03_envi_workflows'
-task = ENVITask('C:\Users\yrghimire\Chapter\conferences\asprs\asrps_geochallenge\03_envi_workflows\BurnPerimeter.task')
-task.FIRE = 'pine_gulch_2020'
-task.METHOD = 'all'
-task.Execute
-print, task.SUMMARY
 ```
 
-## 3. ENVI Agent (VS Code chat)
+ENVI task version: `BurnPerimeter.task` (inputs FIRE, METHOD; output SUMMARY).
 
-Start IDL first (IDL icon in the left bar → Start IDL), choose the NV5 OpenAI model, then type:
+Outputs go to `03_envi_workflows\outputs\<fire>\<method>\`:
+- `score.tif`
+- `burn_perimeter.tif`
+- `<fire>_<method>_perimeter.shp`
 
-> Change the IDL directory to C:\Users\yrghimire\Chapter\conferences\asprs\asrps_geochallenge\03_envi_workflows
-> and run: burn_pipeline_envi, 'pine_gulch_2020', METHOD='all', /HEADLESS. Then show me the summary table.
+A row is also added to `outputs\envi_results.csv` (acres, IoU, F1, …).
 
-If the agent asks before replacing files: it only replaces its own earlier results in
-`03_envi_workflows\outputs\<fire>`, never the input data. Answer yes.
-
-## Outputs
-
-```
-03_envi_workflows\outputs\
-  envi_results.csv                      one row per run: method, threshold, acres, IoU, F1, ...
-  <fire>\<method>\
-     score.tif                          dNBR or probability that was thresholded
-     burn_perimeter.tif (.dat)          1 = inside the perimeter
-     <fire>_<method>_perimeter.shp      polygon with acres (also .gpkg, .geojson)
-```
-
-## Files in this folder
+## Files
 
 | File | Role |
 |---|---|
-| `burn_pipeline_envi.pro` | the pipeline (all methods) |
-| `burn_perimeter_task.pro` + `BurnPerimeter.task` | ENVI task wrapper |
-| `burn_dnbr_envi.pro` | first, dNBR-only version (kept for reference) |
+| `burn_from_images.pro` + `BurnPerimeterFromImages.task` | A: two images → polygon + acres |
+| `burn_pipeline_envi.pro` | B: full pipeline; also holds the shared helpers (Otsu, grow, clean) |
+| `burn_perimeter_task.pro` + `BurnPerimeter.task` | B as an ENVI task |
+| `burn_dnbr_envi.pro` | first dNBR-only version (reference) |

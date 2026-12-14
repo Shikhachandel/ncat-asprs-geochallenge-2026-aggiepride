@@ -5,6 +5,7 @@ dNBR          dNBR minus scene offset (no training)  Otsu (automatic, per fire)
 LightGBM      P(burned) from 20 spectral features    Otsu on the probability (per fire)
 Prithvi-ZS    P(burned), published BurnScars model   0.5
 Prithvi-FT    P(burned), fine-tuned on our fires     0.5
+Consensus     dNBR burned AND Prithvi-ZS P >= 0.5     dNBR Otsu + 0.5
 Every score goes through the SAME cleaning (closing, 50 ha patches, main fire, fill holes) and
 is scored against the official perimeter (or, without one, the reported incident acres).
 """
@@ -29,12 +30,14 @@ METHODS = [  # key, label, score file in prediction/ (None = dNBR from features)
     ("lgbm", "LightGBM", "burn_probability.tif"),
     ("prithvi_zs", "Prithvi zero-shot", "prithvi_probability.tif"),
     ("prithvi_ft", "Prithvi fine-tuned", "prithvi_ft_probability.tif"),
+    ("consensus", "dNBR + Prithvi consensus", "prithvi_probability.tif"),
 ]
-COLORS = {"dnbr": "#00e5ff", "lgbm": "#ff4dff", "prithvi_zs": "#7CFC00", "prithvi_ft": "#ffffff"}
+COLORS = {"dnbr": "#00e5ff", "lgbm": "#ff4dff", "prithvi_zs": "#7CFC00", "prithvi_ft": "#ffffff",
+          "consensus": "#ffa500"}
 
 
 def _threshold(paths, key):
-    if key == "dnbr":
+    if key in ("dnbr", "consensus"):
         return json.load(open(paths["features"] / "features_meta.json"))["dnbr_threshold"]
     if key == "lgbm":
         m = paths["prediction"] / "prediction_meta.json"
@@ -58,12 +61,16 @@ def run(cfg, paths, log=print):
                                                     transform, crs)
     reported = cfg.get("reported_acres")
     rows, perims = [], {}
+    import time
     for key, label in available(paths):
         thr = _threshold(paths, key)
+        t0 = time.perf_counter()
         m, gdf, acres, valid = postprocess.run(cfg, paths, key, thr, lambda *_: None, out_dir)
+        secs = time.perf_counter() - t0
         perims[key] = gdf
         row = {"fire_id": cfg["fire_id"], "method": label, "threshold": round(float(thr), 3),
-               "mapped_acres": round(acres)}
+               "mapped_acres": round(acres), "cleaning_seconds": round(secs, 1),
+               "valid_pct": round(float(valid.mean() * 100), 1)}
         if ref is not None:
             s = evaluate.score(m, valid, ref, ref_acres, acres, px_ha)
             row.update({k: (round(v, 3) if isinstance(v, float) else v) for k, v in s.items()})
@@ -76,7 +83,7 @@ def run(cfg, paths, log=print):
         msg = f"  {label:<20} {acres:>9,.0f} ac"
         if "iou" in row:
             msg += (f"  IoU={row['iou']:.3f} F1={row['f1']:.3f} P={row['precision']:.3f} "
-                    f"R={row['recall']:.3f}")
+                    f"R={row['recall']:.3f} bF1={row['boundary_f1']:.3f}")
         elif "area_difference_pct" in row:
             msg += f"  vs reported {reported:,.0f} ac: {row['area_difference_pct']:+.1f}%"
         log(msg)
@@ -131,7 +138,8 @@ def summary(tables, out_dir, log=print):
     df = pd.concat(tables, ignore_index=True)
     df.to_csv(out_dir / "methods_comparison_all_fires.csv", index=False)
     cols = [c for c in ("fire_id", "method", "mapped_acres", "reference_acres", "iou", "f1",
-                        "precision", "recall", "area_difference_pct") if c in df.columns]
+                        "precision", "recall", "boundary_f1", "area_difference_pct",
+                        "valid_pct") if c in df.columns]
     lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
     for _, r in df[cols].iterrows():
         lines.append("| " + " | ".join("" if pd.isna(v) else

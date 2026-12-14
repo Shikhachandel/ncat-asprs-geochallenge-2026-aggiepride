@@ -6,11 +6,12 @@
 ;      METHOD='dnbr'     dNBR -> minus scene median -> Otsu (0.10-0.30)        (pure ENVI/IDL)
 ;      METHOD='lgbm'     LightGBM probability (Python model, called from IDL) -> Otsu (0.2-0.8)
 ;      METHOD='prithvi'  Prithvi-EO-2.0 probability (GPU, called from IDL)    -> 0.5
-;      METHOD='all'      all three, one summary table
+;      METHOD='consensus' burned only where dNBR AND Prithvi (P >= 0.5) agree
+;      METHOD='all'      all four, one summary table
 ;
 ;    Every method then goes through the SAME cleaning, written in IDL:
-;      water mask (MNDWI > 0.20 on both dates) -> patches < 50 ha removed
-;      -> largest burn + patches within 1 km kept -> holes filled -> polygon
+;      water mask (MNDWI > 0.20 on both dates) -> closing (1 px) -> patches < 50 ha removed
+;      -> largest burn only (consensus: + patches within 1 km) -> holes filled -> polygon
 ;
 ; :How to run (IDL Workbench "ENVI>" prompt, or the IDL console in VS Code):
 ;    cd, 'C:\Users\yrghimire\Chapter\conferences\asprs\asrps_geochallenge\03_envi_workflows'
@@ -24,7 +25,8 @@
 ;    NO_GROW    switch off dNBR seed-and-grow (default on: threshold-0.10, never below 0.10)
 ;    HEADLESS   run ENVI without its window (used by ENVI Agent / scripts)
 ;    MIN_HA     smallest burn patch kept, hectares (default 50)
-;    LINK_M     patches closer than this to the main burn are kept, metres (default 1000)
+;    LINK_M     patches closer than this to the main burn are kept, metres (default 0 =
+;               largest burn only; consensus uses 1000). Tested on 10 fires (cleaning_test.csv)
 ;    ROOT       team folder (default: the folder above 03_envi_workflows)
 ;    CONDA      path to conda.exe (default: CONDA_EXE environment variable, then miniconda3)
 ;    RESULT     (output) one line per method: method, threshold, acres, IoU
@@ -76,8 +78,13 @@ function bpe_clean, burned, px_m, min_ha, link_m, CLEAN=clean
   compile_opt idl2
   dims = size(burned, /DIMENSIONS)
   px_ha = (px_m * px_m) / 1.0e4
+  ; closing with a 1-pixel disk joins 1-pixel gaps (same as the Python pipeline)
+  kc = [[0b, 1b, 0b], [1b, 1b, 1b], [0b, 1b, 0b]]
+  b = bytarr(dims[0] + 4, dims[1] + 4)
+  b[2:-3, 2:-3] = burned gt 0
+  b = (erode(dilate(b, kc), kc))[2:-3, 2:-3] or (burned gt 0)   ; closing = dilate then erode
   pad = bytarr(dims[0] + 2, dims[1] + 2)
-  pad[1:-2, 1:-2] = burned gt 0
+  pad[1:-2, 1:-2] = b
   lab = (label_region(pad, /ALL_NEIGHBORS, /ULONG))[1:-2, 1:-2]
   hist = histogram(lab, MIN=0, REVERSE_INDICES=ri)
   keep = bytarr(n_elements(hist))
@@ -88,6 +95,10 @@ function bpe_clean, burned, px_m, min_ha, link_m, CLEAN=clean
   if total(keep) eq 0 then return, clean
   sizes = hist * keep
   !null = max(sizes, ilarge)
+  if link_m le 0 then begin                 ; largest burn only
+    clean[ri[ri[ilarge]:ri[ilarge + 1] - 1]] = 1b
+    return, bpe_fill_holes(clean)
+  endif
   ; main fire zone = largest patch dilated by link_m (on a 10x coarser grid = fast)
   f = 10
   r = (ceil(link_m / (px_m * f)) > 1)
@@ -229,13 +240,13 @@ pro burn_pipeline_envi, fire, METHOD=method, RERUN=rerun, HEADLESS=headless, MIN
   if n_elements(fire) eq 0 then fire = 'pine_gulch_2020'
   if n_elements(method) eq 0 then method = 'dnbr'
   if n_elements(min_ha) eq 0 then min_ha = 50.0
-  if n_elements(link_m) eq 0 then link_m = 1000.0
+  if n_elements(link_m) eq 0 then link_m = 0.0
   if n_elements(root) eq 0 then begin
     here = file_dirname(routine_filepath('burn_pipeline_envi'))
     root = file_dirname(here)
   endif
   method = strlowcase(method)
-  methods = method eq 'all' ? ['dnbr', 'lgbm', 'prithvi'] : [method]
+  methods = method eq 'all' ? ['dnbr', 'lgbm', 'prithvi', 'consensus'] : [method]
 
   sep  = path_sep()
   raw  = bpe_j([root, '01_data', 'raw', fire, ''])
@@ -330,12 +341,28 @@ pro burn_pipeline_envi, fire, METHOD=method, RERUN=rerun, HEADLESS=headless, MIN
           print, '  Prithvi zero-shot probability, threshold 0.5'
         endif
       end
-      else: print, '  !! unknown method ' + m + " (use 'dnbr', 'lgbm', 'prithvi' or 'all')"
+      'consensus': begin
+        prob = proc + bpe_j(['prediction', 'prithvi_probability.tif'])
+        if keyword_set(rerun) || ~file_test(prob) then $
+          !null = bpe_python(conda_exe, 'prithvi312', code, 'prithvi_run.py zeroshot ' + cfg)
+        if file_test(prob) then begin
+          pr = e.OpenRaster(prob) & pz = float(pr.GetData()) & pr.Close
+          ok = where(finite(dnbr), nok)
+          offset = median(dnbr[ok])
+          score = dnbr - offset
+          t_raw = bpe_otsu((score[ok] > (-1.0)) < 1.5, -1.0, 1.5)
+          thr = (t_raw > 0.10) < 0.30
+          print, '  consensus: dNBR (threshold ', thr, ', seed-and-grow) AND Prithvi P >= 0.5', $
+            FORMAT='(A,F5.3,A)'
+        endif
+      end
+      else: print, '  !! unknown method ' + m + $
+        " (use 'dnbr', 'lgbm', 'prithvi', 'consensus' or 'all')"
     endcase
 
     if n_elements(score) eq 0 then begin
       print, '  skipped: no score for this method'
-      result = [result, string(m, FORMAT='(A-8)') + '  not available']
+      result = [result, string(m, FORMAT='(A-9)') + '  not available']
       continue
     endif
 
@@ -343,7 +370,7 @@ pro burn_pipeline_envi, fire, METHOD=method, RERUN=rerun, HEADLESS=headless, MIN
     burned = bytarr(dims)
     ok = where(finite(score), nok)
     burned[ok] = score[ok] ge thr
-    if m eq 'dnbr' && ~keyword_set(no_grow) then begin
+    if (m eq 'dnbr' || m eq 'consensus') && ~keyword_set(no_grow) then begin
       low = (thr - 0.10) > 0.10           ; same rule as the Python pipeline (grow_delta 0.10)
       if low lt thr then begin
         burned = bpe_grow(burned, score, low)
@@ -351,7 +378,12 @@ pro burn_pipeline_envi, fire, METHOD=method, RERUN=rerun, HEADLESS=headless, MIN
           FORMAT='(A,F5.3,A,F5.3)'
       endif
     endif
-    perim = bpe_clean(burned, px_m, min_ha, link_m, CLEAN=clean)
+    if m eq 'consensus' then begin
+      pv = where(~finite(pz) or (pz lt 0.5), npv)
+      if npv gt 0 then burned[pv] = 0b
+    endif
+    lk = m eq 'consensus' ? 1000.0 : link_m   ; consensus: tested with 1 km linking
+    perim = bpe_clean(burned, px_m, min_ha, lk, CLEAN=clean)
     acres = total(perim, /DOUBLE) * px_ha * 2.47105d
     acres_burned = total(burned and perim, /DOUBLE) * px_ha * 2.47105d
 
@@ -365,7 +397,7 @@ pro burn_pipeline_envi, fire, METHOD=method, RERUN=rerun, HEADLESS=headless, MIN
 
     ; ---- 5. report
     line = string(m, thr, long(round(acres)), long(round(acres_burned)), $
-      FORMAT='(A-8,"  threshold ",F6.3,"  perimeter ",I9," ac   burned (no islands) ",I9," ac")')
+      FORMAT='(A-9,"  threshold ",F6.3,"  perimeter ",I9," ac   burned (no islands) ",I9," ac")')
     if n_elements(ref) gt 0 then begin
       met = bpe_metrics(perim, ref, px_ha)
       line += string(met.iou, met.f1, FORMAT='("   IoU ",F5.3,"  F1 ",F5.3)')

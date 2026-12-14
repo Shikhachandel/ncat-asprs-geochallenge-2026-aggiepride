@@ -75,6 +75,9 @@ def map_fire(cfg, log, model_path=None):
     if model_path:
         _, thr = _step(log, "predict", model.run_predict, cfg, paths, model_path, log)
         method = "ml"
+    elif cfg["postprocess"].get("prefer_consensus") and postprocess.has_prithvi(paths):
+        log("[predict] Prithvi map found -> consensus of dNBR and Prithvi (both must agree)")
+        method, thr = "consensus", meta["dnbr_threshold"]
     else:
         log("[predict] no model given -> label-free dNBR with automatic (Otsu) threshold")
         method, thr = "dnbr", meta["dnbr_threshold"]
@@ -85,7 +88,7 @@ def map_fire(cfg, log, model_path=None):
 
     # every other available method is scored the same way -> one comparison table
     cmp_dir = paths["validation"] / "compare"
-    if method != "dnbr":
+    if method != "dnbr":   # dNBR alone is always reported too (runs without a GPU)
         b, g, _, v = postprocess.run(cfg, paths, "dnbr", meta["dnbr_threshold"], log, cmp_dir)
         evaluate.validate(cfg, paths, b, v, g, "dnbr", log)
     if (paths["prediction"] / "prithvi_probability.tif").exists():
@@ -225,12 +228,19 @@ def main():
         ap.error("Prithvi now runs from its own env:  python prithvi_run.py zeroshot <configs>  "
                  "(see prithvi_run.py)")
 
+    import time
     for c in cfgs:
         log(f"== {c['fire_id']}")
+        t0 = time.perf_counter()
         if a.command in ("prepare", "all"):
             prepare(c, log, a.skip_download)
         if a.command in ("map", "all"):
-            map_fire(c, log, a.model)
+            s = map_fire(c, log, a.model)
+            mins = (time.perf_counter() - t0) / 60
+            s["processing_minutes"] = round(mins, 1)
+            json.dump(s, open(fire_paths(c)["root"] / "run_summary.json", "w"), indent=2,
+                      default=str)
+            log(f"  processing time: {mins:.1f} min ({a.command})")
 
 
 if __name__ == "__main__":

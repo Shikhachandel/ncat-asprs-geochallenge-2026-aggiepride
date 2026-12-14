@@ -30,6 +30,23 @@ def _reference_raster(path, shape, transform, crs):
     return reference_mask(path, shape, transform, crs), float(g.geometry.area.sum() / 4046.8564224)
 
 
+def boundary_f1(burned, ref, tol_px=2):
+    """Boundary F1: share of our perimeter edge within tol_px pixels of the official edge
+    (precision) and of the official edge within tol_px of ours (recall). 2 px = 40 m at 20 m.
+    IoU rewards big interiors; boundary F1 checks the line itself."""
+    from scipy import ndimage
+    def edge(m):
+        m = m.astype(bool)
+        return m & ~ndimage.binary_erosion(m, border_value=0)
+    eb, er = edge(burned), edge(ref)
+    if not eb.any() or not er.any():
+        return 0.0
+    db = ndimage.distance_transform_edt(~eb)      # distance to our edge
+    dr = ndimage.distance_transform_edt(~er)      # distance to the official edge
+    p = float((dr[eb] <= tol_px).mean()); r = float((db[er] <= tol_px).mean())
+    return 2 * p * r / max(p + r, 1e-9)
+
+
 def score(burned, valid, ref, ref_acres, map_acres, px_ha):
     b, r = burned[valid], ref[valid]
     tp = int((b & r).sum()); fp = int((b & ~r).sum()); fn = int((~b & r).sum())
@@ -43,7 +60,8 @@ def score(burned, valid, ref, ref_acres, map_acres, px_ha):
             "omission_acres": fn * px_ha * 2.47105, "commission_acres": fp * px_ha * 2.47105,
             "mapped_acres": map_acres, "reference_acres": ref_acres,
             "area_difference_pct": 100 * (map_acres - ref_acres) / max(ref_acres, 1e-9),
-            "valid_pct": float(valid.mean() * 100)}
+            "valid_pct": float(valid.mean() * 100),
+            "boundary_f1": boundary_f1(burned & valid, ref & valid)}
 
 
 def validate(cfg, paths, burned, valid, perim_gdf, method="main", log=print):

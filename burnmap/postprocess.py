@@ -116,20 +116,34 @@ def load_score(paths, method):
     return score, transform, crs
 
 
+def has_prithvi(paths):
+    return (paths["prediction"] / SCORE_FILES["prithvi"]).exists()
+
+
 def run(cfg, paths, method, threshold, log=print, out_dir=None):
     """Score -> threshold -> clean -> polygon. out_dir=None writes the main outputs;
-    otherwise (baselines / comparisons) everything goes into out_dir."""
-    score, transform, crs = load_score(paths, method)
+    otherwise (baselines / comparisons) everything goes into out_dir.
+
+    method "consensus": a pixel is burned only if dNBR (with seed-and-grow) AND Prithvi
+    (P >= consensus_prob) both say so; threshold = the dNBR threshold. dNBR alone leaks along
+    drainages; Prithvi alone can paint large blobs; where they agree both errors drop."""
+    pc = dict(cfg["postprocess"])
+    score, transform, crs = load_score(paths, "dnbr" if method == "consensus" else method)
     valid = np.isfinite(score)
     raw = np.nan_to_num(score, nan=-9) >= threshold
-    pc = cfg["postprocess"]
-    if method == "dnbr" and pc.get("grow"):
+    if method in ("dnbr", "consensus") and pc.get("grow"):
         low = grow_low(threshold, pc)
         if low < threshold:
             raw = grow(raw, score, low, valid)
             log(f"  seed-and-grow: dNBR >= {threshold:.3f} seeds, grown to connected >= {low:.3f}")
+    if method == "consensus":
+        pr, _, _ = load_score(paths, "prithvi")
+        cut = float(pc.get("consensus_prob", 0.5))
+        raw = raw & (np.nan_to_num(pr, nan=0) >= cut)
+        pc["link_m"] = pc.get("consensus_link_m", pc["link_m"])
+        log(f"  consensus: dNBR burned AND Prithvi P >= {cut:.2f}")
     px_ha = pixel_area_ha(transform)
-    m, burned_only = clean(raw, valid, px_ha, cfg["postprocess"], abs(transform.a))
+    m, burned_only = clean(raw, valid, px_ha, pc, abs(transform.a))
     gdf = polygonize(m, transform, crs, cfg["postprocess"]["simplify_m"])
     if len(gdf):
         gdf["burned_acres_without_islands"] = float(burned_only.sum() * px_ha * 2.47105)

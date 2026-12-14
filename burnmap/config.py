@@ -48,7 +48,11 @@ DEFAULTS = {
         "grow_min": 0.10,          #   ... but never below grow_min
         "min_patch_ha": 50,        # drop burned patches smaller than this (shadows, fields)
         "keep": "main",            # "main" = keep the largest burn + patches within link_m of it
-        "link_m": 1000,            #   (a wildfire is one connected event; far patches are noise)
+        "link_m": 0,               #   0 = largest burn only (tested on 10 fires: dev mean IoU
+                                   #   0.637 -> 0.674, unseen 2025 0.586 -> 0.588; was 1000 m)
+        "consensus_prob": 0.5,     # consensus method: dNBR burned AND Prithvi P(burned) >= this
+        "consensus_link_m": 1000,  #   consensus keeps patches within 1 km (tested setting)
+        "prefer_consensus": True,  # main perimeter = consensus when a Prithvi map exists
         "fill_holes": "all",       # "all" = outer perimeter like NIFC/MTBS; or a number in ha
         "simplify_m": 20,          # polygon simplification tolerance
     },
